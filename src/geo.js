@@ -1,0 +1,38 @@
+// GeoJSON -> three.js country meshes. The map is 360 x 180 units: x = longitude, y = latitude.
+import * as THREE from '../vendor/three.module.js';
+
+export function featureCode(feature) {
+  const { ISO_A3, ADM0_A3 } = feature.properties;
+  const code = ISO_A3 && ISO_A3 !== '-99' ? ISO_A3 : ADM0_A3;
+  return code === 'KOS' ? 'OWID_KOS' : code;
+}
+
+const toPoints = (ring) => ring.map(([x, y]) => new THREE.Vector2(x, y));
+
+export function featureToShapes(feature) {
+  const { type, coordinates } = feature.geometry;
+  const polygons = type === 'Polygon' ? [coordinates] : coordinates;
+  return polygons.map(([outer, ...holes]) => {
+    const shape = new THREE.Shape(toPoints(outer));
+    for (const hole of holes) shape.holes.push(new THREE.Path(toPoints(hole)));
+    return shape;
+  });
+}
+
+/** One unit-depth extruded mesh per country, keyed by CSV code. Height is set later via scale.z. */
+export function buildCountryMeshes(geojson) {
+  const meshes = new Map();
+  for (const feature of geojson.features) {
+    const code = featureCode(feature);
+    const geometry = new THREE.ExtrudeGeometry(featureToShapes(feature), {
+      depth: 1, bevelEnabled: false,
+    });
+    const material = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0 });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.userData = { code, name: feature.properties.NAME };
+    meshes.set(code, mesh);
+  }
+  return meshes;
+}
