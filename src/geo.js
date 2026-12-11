@@ -19,12 +19,25 @@ export function featureToShapes(feature) {
   });
 }
 
+// Natural Earth lumps some overseas territories into the parent country. They would rise
+// with the parent's height far from the mainland (e.g. French Guiana in South America).
+const KEEP_POLYGON = {
+  FRA: (x) => x > -20, // mainland France and Corsica only
+};
+
+function withoutExclaves(code, feature) {
+  const keep = KEEP_POLYGON[code];
+  if (!keep || feature.geometry.type !== 'MultiPolygon') return feature;
+  const coordinates = feature.geometry.coordinates.filter((poly) => keep(poly[0][0][0]));
+  return { ...feature, geometry: { type: 'MultiPolygon', coordinates } };
+}
+
 /** One unit-depth extruded mesh per country, keyed by CSV code. Height is set later via scale.z. */
 export function buildCountryMeshes(geojson) {
   const meshes = new Map();
   for (const feature of geojson.features) {
     const code = featureCode(feature);
-    const geometry = new THREE.ExtrudeGeometry(featureToShapes(feature), {
+    const geometry = new THREE.ExtrudeGeometry(featureToShapes(withoutExclaves(code, feature)), {
       depth: 1, bevelEnabled: false,
     });
     const material = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0 });

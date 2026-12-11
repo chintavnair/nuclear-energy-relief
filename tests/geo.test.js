@@ -35,6 +35,12 @@ test('featureToShapes handles a plain Polygon', () => {
   assert.equal(featureToShapes(feature).length, 1);
 });
 
+test('France mesh excludes overseas territories (French Guiana) so it does not spike in South America', () => {
+  const geometry = buildCountryMeshes(geojson).get('FRA').geometry;
+  geometry.computeBoundingBox();
+  assert.ok(geometry.boundingBox.min.x > -20, `min lon was ${geometry.boundingBox.min.x}`);
+});
+
 test('buildCountryMeshes on the real file has key countries with non-empty geometry', () => {
   const meshes = buildCountryMeshes(geojson);
   for (const code of ['USA', 'FRA', 'OWID_KOS', 'SVN', 'BEL']) assert.ok(meshes.has(code), code);
