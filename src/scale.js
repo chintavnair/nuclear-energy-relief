@@ -1,8 +1,8 @@
 // Pure helpers for height, colour and legend ticks. No DOM, no three.js.
 
-export const NO_DATA_COLOR = 0xc9cccf;
-export const OCEAN_COLOR = 0x5d7f9c;
-export const ANTARCTICA_COLOR = 0xeef1f4;
+export const NO_DATA_COLOR = 0x56616b;
+export const OCEAN_COLOR = 0x0d2e45;
+export const ANTARCTICA_COLOR = 0x1a3a52;
 
 /** Square-root scale so small producers stay visible next to the US and China. */
 export function heightFor(twh, maxTwh, maxHeight) {
@@ -10,13 +10,13 @@ export function heightFor(twh, maxTwh, maxHeight) {
   return Math.sqrt(twh / maxTwh) * maxHeight;
 }
 
-// Hypsometric-style stops: green lowland, tan, brown, pale summit.
+// Pool-glow ramp: deep water blue up to white-hot at the biggest producer.
 const STOPS = [
-  [0.0, [0x7f, 0xa0, 0x62]],
-  [0.25, [0xb4, 0xb2, 0x74]],
-  [0.5, [0xc9, 0xa4, 0x68]],
-  [0.75, [0x93, 0x66, 0x44]],
-  [1.0, [0xf2, 0xea, 0xdd]],
+  [0.0, [0x12, 0x3f, 0x63]],
+  [0.25, [0x1e, 0x6f, 0xa8]],
+  [0.5, [0x2f, 0xa4, 0xe8]],
+  [0.75, [0x86, 0xd8, 0xff]],
+  [1.0, [0xf2, 0xfd, 0xff]],
 ];
 
 export function colorForFraction(t) {

@@ -18,7 +18,7 @@ export function createScene(container) {
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x3f5a72);
+  scene.background = new THREE.Color(0x071c2c);
 
   const camera = new THREE.PerspectiveCamera(HOME_FOV, 1, 1, 6000);
   camera.up.set(0, 0, 1);
@@ -30,8 +30,8 @@ export function createScene(container) {
   ocean.receiveShadow = true;
   scene.add(ocean);
 
-  scene.add(new THREE.HemisphereLight(0xdfe9f2, 0x4a5a4a, 0.85));
-  const sun = new THREE.DirectionalLight(0xfff1dc, 2.2);
+  scene.add(new THREE.HemisphereLight(0xcfe8ff, 0x0d2e45, 0.9));
+  const sun = new THREE.DirectionalLight(0xeaf6ff, 2.2);
   sun.position.set(-90, -70, 130);
   sun.castShadow = true;
   sun.shadow.mapSize.set(4096, 4096);
@@ -58,8 +58,10 @@ export function createScene(container) {
   function resetView() {
     camera.fov = HOME_FOV;
     camera.updateProjectionMatrix();
-    // Back off on narrow windows so the whole 360-unit-wide map stays in frame.
-    camera.position.copy(HOME_POSITION).multiplyScalar(Math.max(1, 1.8 / camera.aspect));
+    // Fit the 360 x 180 map to the window: as close as the width (72%) or height (62%) allows.
+    const k = 2 * Math.tan((HOME_FOV / 2) * (Math.PI / 180));
+    const distance = Math.max(360 / (0.72 * k * camera.aspect), 180 / (0.62 * k));
+    camera.position.copy(HOME_POSITION).setLength(distance);
     controls.target.set(0, 0, 0);
     controls.update();
   }
@@ -68,6 +70,9 @@ export function createScene(container) {
     const { clientWidth: w, clientHeight: h } = container;
     renderer.setSize(w, h);
     camera.aspect = w / h;
+    // Nudge the map right so the top-5 list does not sit on North America.
+    if (w > 900) camera.setViewOffset(w, h, -Math.round(w * 0.03), 0, w, h);
+    else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   }
   window.addEventListener('resize', resize);

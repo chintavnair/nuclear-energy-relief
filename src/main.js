@@ -90,7 +90,8 @@ async function main() {
     topView: view.topView,
   });
   ui.setYear(INITIAL_YEAR);
-  applyYear(INITIAL_YEAR, { animate: false });
+  // One orchestrated moment: the countries rise out of the pool on first load.
+  applyYear(INITIAL_YEAR, { animate: !window.matchMedia('(prefers-reduced-motion: reduce)').matches });
   status.classList.add('hidden');
   return { dataset, meshes, view, applyYear };
 }
