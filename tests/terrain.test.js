@@ -35,12 +35,33 @@ test('buildField weights sum to 1 in every cell, interior cells belong to one co
   assert.ok(w[deep * K] > 0.999);
 });
 
-test('buildField marks borders between two land countries but not interiors', () => {
+test('computeSurface: country borders are drawn as a thin darker line, interiors are not', () => {
   const two = new Uint16Array(W * H);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) two[j * W + i] = i < W / 2 ? 1 : 2;
-  const { border } = buildField(two, W, H, 3);
-  assert.ok(border[8 * W + W / 2] > 0.5, 'border cell');
-  assert.equal(border[8 * W + 2], 0);
+  const field = buildField(two, W, H, 3);
+  const surface = createSurface(W * H);
+  const state = { height: Float32Array.from([0, 5, 5]), nodata: new Float32Array(3), ice: new Float32Array(3) };
+  computeSurface(field, state, style, zeroNoise, W, H, surface);
+  const row = 8 * W;
+  const at = (i) => surface.colors[(row + i) * 3];
+  assert.ok(at(W / 2) < at(4) - 0.05, 'border cell is darker');
+  assert.ok(Math.abs(at(W / 2 - 3) - at(4)) < 0.01, 'the line is thin: 3 cells away is back to normal');
+});
+
+test("computeSurface: each cell is tinted by its own country's height, not blended with its neighbour's", () => {
+  const two = new Uint16Array(W * H);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) two[j * W + i] = i < W / 2 ? 1 : 2;
+  const ramp = new Float32Array(256 * 3);
+  for (let n = 0; n < 256; n++) ramp.set([n / 255, n / 255, n / 255], n * 3);
+  const rampStyle = { ...style, lut: ramp };
+  const field = buildField(two, W, H, 3);
+  const surface = createSurface(W * H);
+  // country 1 is flat lowland (frac 0 -> black), country 2 is the tallest possible (frac 1 -> white)
+  const state = { height: Float32Array.from([0, 0.6, 24.6]), nodata: new Float32Array(3), ice: new Float32Array(3) };
+  computeSurface(field, state, rampStyle, zeroNoise, W, H, surface);
+  const row = 8 * W;
+  assert.ok(surface.colors[(row + W / 2 - 2) * 3] < 0.03, 'low country stays dark right up to its border');
+  assert.ok(surface.colors[(row + W / 2 + 2) * 3] > 0.95, 'tall country stays bright right up to its border');
 });
 
 test('computeSurface: plateau height inland, sea level offshore, smooth slope at the coast', () => {

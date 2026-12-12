@@ -13,7 +13,7 @@ export function createScene(container) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.VSMShadowMap; // soft shadow edges
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping;
   container.appendChild(renderer.domElement);
 
@@ -37,8 +37,7 @@ export function createScene(container) {
   sun.castShadow = true;
   sun.shadow.mapSize.set(4096, 4096);
   Object.assign(sun.shadow.camera, { left: -230, right: 230, top: 150, bottom: -150, near: 10, far: 700 });
-  sun.shadow.radius = 6;
-  sun.shadow.blurSamples = 20;
+  sun.shadow.radius = 1.5;
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.4;
   scene.add(sun);

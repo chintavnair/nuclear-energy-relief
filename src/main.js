@@ -12,9 +12,9 @@ import {
   heightFor, colorForFraction, NO_DATA_COLOR, ANTARCTICA_COLOR,
 } from './scale.js';
 
-const W = 720; // terrain grid: 0.5 degree cells
-const H = 360;
-const BLUR_RADIUS = 3; // cells; how far a country's height slopes into its neighbours
+const W = 1080; // terrain grid: 0.33 degree cells
+const H = 540;
+const BLUR_RADIUS = 3; // cells (= 1 degree); how far a country's height slopes into its neighbours
 const BASE = 0.6; // land sits a little above the ocean even with no nuclear output
 const MAX_HEIGHT = 28; // map units (degrees) for the tallest possible country
 const SETTLE_MS = 100; // exponential time constant: ~98% settled in 400 ms

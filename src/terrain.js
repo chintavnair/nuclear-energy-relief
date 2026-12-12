@@ -14,7 +14,6 @@ export function buildField(ids, W, H, radius) {
   const N = W * H;
   const idx = new Uint16Array(N * K);
   const w = new Float32Array(N * K);
-  const border = new Float32Array(N);
   const kernel = [];
   for (let dy = -radius; dy <= radius; dy++) {
     for (let dx = -radius; dx <= radius; dx++) {
@@ -48,20 +47,13 @@ export function buildField(ids, W, H, radius) {
         [cw[k], cw[best]] = [cw[best], cw[k]];
         kept += cw[k];
       }
-      let landSum = 0;
-      let landMax = 0;
       for (let k = 0; k < K && k < n; k++) {
         idx[c * K + k] = cid[k];
         w[c * K + k] = cw[k] / kept;
-        if (cid[k] > 0) {
-          landSum += w[c * K + k];
-          landMax = Math.max(landMax, w[c * K + k]);
-        }
       }
-      border[c] = landSum >= 0.5 ? clamp((1 - landMax / landSum) * 2.5, 0, 1) : 0;
     }
   }
-  return { idx, w, border, K };
+  return { idx, w, ids, K };
 }
 
 function hash(ix, iy, seed) {
@@ -105,38 +97,45 @@ export function createSurface(N) {
   return {
     z: new Float32Array(N),
     h: new Float32Array(N),
-    nd: new Float32Array(N),
-    ic: new Float32Array(N),
     colors: new Float32Array(N * 3),
     normals: new Float32Array(N * 3),
   };
 }
 
-// Per-cell values that never change between years (land share, shading, ocean and ice colour).
+// Per-cell values that never change between years: sharp land/ocean mask and country borders
+// (from the raw ids), ocean colour with a narrow shallow-water halo, brightness variation.
 // Cached per field; rebuilt only if a different style or noise array is passed.
 const statics = new WeakMap();
 
 function staticsFor(field, style, noise, W, H) {
   const hit = statics.get(field);
   if (hit && hit.style === style && hit.noise === noise) return hit;
-  const { idx, w, border } = field;
+  const { idx, w, ids } = field;
   const N = W * H;
-  const landW = new Float32Array(N); // 0 ocean .. 1 land
   const rugged = new Float32Array(N); // noise scaled by how much this cell is land
   const shade = new Float32Array(N); // static brightness variation + border lines
   const ocean = new Float32Array(N * 3);
-  for (let c = 0; c < N; c++) {
-    let land = 0;
-    for (let k = 0; k < K; k++) if (idx[c * K + k] > 0) land += w[c * K + k];
-    const lw = clamp((land - 0.35) / 0.3, 0, 1);
-    landW[c] = lw;
-    rugged[c] = clamp((land - 0.3) / 0.4, 0, 1) * noise[c];
-    shade[c] = 1 + 0.1 * noise[c] * lw - 0.25 * border[c] * lw;
-    const t = clamp(land / 0.5, 0, 1);
-    const tt = t * t;
-    for (let ch = 0; ch < 3; ch++) ocean[c * 3 + ch] = style.deep[ch] + (style.shallow[ch] - style.deep[ch]) * tt;
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      const c = j * W + i;
+      const id = ids[c];
+      let land = 0;
+      for (let k = 0; k < K; k++) if (idx[c * K + k] > 0) land += w[c * K + k];
+      rugged[c] = clamp((land - 0.3) / 0.4, 0, 1) * noise[c];
+      let edge = 0;
+      if (id > 0) {
+        const nb = [
+          i > 0 ? ids[c - 1] : id, i < W - 1 ? ids[c + 1] : id,
+          j > 0 ? ids[c - W] : id, j < H - 1 ? ids[c + W] : id,
+        ];
+        edge = nb.some((o) => o > 0 && o !== id) ? 1 : 0; // a border between two countries
+      }
+      shade[c] = id > 0 ? 1 + 0.1 * noise[c] - 0.28 * edge : 1;
+      const t = clamp(land / 0.5, 0, 1) ** 3; // narrow shallow-water band along coasts
+      for (let ch = 0; ch < 3; ch++) ocean[c * 3 + ch] = style.deep[ch] + (style.shallow[ch] - style.deep[ch]) * t;
+    }
   }
-  const made = { style, noise, landW, rugged, shade, ocean };
+  const made = { style, noise, rugged, shade, ocean };
   statics.set(field, made);
   return made;
 }
@@ -144,10 +143,12 @@ function staticsFor(field, style, noise, W, H) {
 /**
  * state: { height[id], nodata[id], ice[id] } indexed by country id (0 = ocean).
  * style: { base, maxHeight, lut (256 linear RGB triples), deep, shallow, noData, ice } (RGB 0..1).
+ * The surface HEIGHT is blurred so countries slope into their neighbours; the COLOUR is not:
+ * every cell takes the tint of its own country, so coasts and borders stay crisp.
  * Keep `style` and `noise` the same objects between calls for a given field (they are cached).
  */
 export function computeSurface(field, state, style, noise, W, H, out) {
-  const { idx, w } = field;
+  const { idx, w, ids } = field;
   const { height, nodata, ice } = state;
   const st = staticsFor(field, style, noise, W, H);
   const N = W * H;
@@ -157,18 +158,8 @@ export function computeSurface(field, state, style, noise, W, H, out) {
 
   for (let c = 0; c < N; c++) {
     let h = 0;
-    let nd = 0;
-    let ic = 0;
-    for (let k = 0; k < K; k++) {
-      const id = idx[c * K + k];
-      const wk = w[c * K + k];
-      h += wk * height[id];
-      nd += wk * nodata[id];
-      ic += wk * ice[id];
-    }
+    for (let k = 0; k < K; k++) h += w[c * K + k] * height[idx[c * K + k]];
     out.h[c] = h;
-    out.nd[c] = nd > 1 ? 1 : nd;
-    out.ic[c] = ic > 1 ? 1 : ic;
     // Rugged detail that grows with elevation, so high plateaus read as mountains.
     out.z[c] = h + st.rugged[c] * (rugBase + rugSlope * (h > base ? h - base : 0));
   }
@@ -192,32 +183,28 @@ export function computeSurface(field, state, style, noise, W, H, out) {
       out.normals[c * 3 + 1] = -gy * inv;
       out.normals[c * 3 + 2] = inv;
 
-      const lw = st.landW[c];
-      if (lw === 0) { // open ocean: static colour
-        out.colors[c * 3] = st.ocean[c * 3];
-        out.colors[c * 3 + 1] = st.ocean[c * 3 + 1];
-        out.colors[c * 3 + 2] = st.ocean[c * 3 + 2];
+      const o = c * 3;
+      const id = ids[c];
+      if (id === 0) { // sea: static colour
+        out.colors[o] = st.ocean[o];
+        out.colors[o + 1] = st.ocean[o + 1];
+        out.colors[o + 2] = st.ocean[o + 2];
         continue;
       }
-      let frac = (out.h[c] - base) / maxHeight;
+      let frac = (height[id] - base) / maxHeight;
       frac = frac < 0 ? 0 : frac > 1 ? 1 : frac;
       const li = Math.round(frac * 255) * 3;
-      const nd = out.nd[c];
-      const ic = out.ic[c];
+      const nd = nodata[id] > 1 ? 1 : nodata[id];
+      const ic = ice[id] > 1 ? 1 : ice[id];
       const sh = st.shade[c];
       let r = lut[li];
       let g = lut[li + 1];
       let b = lut[li + 2];
       r += (ndR - r) * nd; g += (ndG - g) * nd; b += (ndB - b) * nd;
       r += (icR - r) * ic; g += (icG - g) * ic; b += (icB - b) * ic;
-      r *= sh; g *= sh; b *= sh;
-      const o = c * 3;
-      const r0 = st.ocean[o];
-      const g0 = st.ocean[o + 1];
-      const b0 = st.ocean[o + 2];
-      out.colors[o] = clamp(r0 + (r - r0) * lw, 0, 1);
-      out.colors[o + 1] = clamp(g0 + (g - g0) * lw, 0, 1);
-      out.colors[o + 2] = clamp(b0 + (b - b0) * lw, 0, 1);
+      out.colors[o] = clamp(r * sh, 0, 1);
+      out.colors[o + 1] = clamp(g * sh, 0, 1);
+      out.colors[o + 2] = clamp(b * sh, 0, 1);
     }
   }
 }
