@@ -13,7 +13,7 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
-export function initUi({ dataset: ds, onYear, getHover, resetView }) {
+export function initUi({ dataset: ds, onYear, getHover, resetView, topView }) {
   const root = document.getElementById('ui');
   let year = ds.lastYear;
   let timer = null;
@@ -62,7 +62,13 @@ export function initUi({ dataset: ds, onYear, getHover, resetView }) {
   aboutBtn.onclick = () => about.classList.toggle('hidden');
   const resetBtn = el('button', { type: 'button', textContent: 'Reset view' });
   resetBtn.onclick = resetView;
-  root.append(el('div', { className: 'buttons' }, aboutBtn, resetBtn), about);
+  const topBtn = el('button', {
+    type: 'button',
+    textContent: 'Top view',
+    title: 'Look straight down so small countries are not hidden behind tall neighbours',
+  });
+  topBtn.onclick = topView;
+  root.append(el('div', { className: 'buttons' }, aboutBtn, topBtn, resetBtn), about);
 
   // ---- tooltip ----
   const tip = el('div', { className: 'tooltip hidden' });

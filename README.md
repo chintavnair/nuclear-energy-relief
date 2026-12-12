@@ -4,7 +4,7 @@ An interactive 3D relief map of the world. Each country rises according to how m
 
 - **Height** = √(TWh), scaled against the largest value in any year, so heights are comparable across the whole timeline.
 - **Colour** runs green → tan → brown → pale with height. **Grey** means no data for that year (not zero).
-- Hover a country for its output and world rank. Drag to rotate, scroll to zoom, "Reset view" to go back.
+- Hover a country for its output and world rank. Drag to rotate, scroll to zoom. "Top view" looks straight down so small countries (Belgium, the Netherlands) are not hidden behind tall neighbours; "Reset view" goes back to the tilted view.
 
 No build step, no npm at runtime, no CDN: it is a folder of static files.
 
@@ -35,8 +35,9 @@ Replace `data/electricity-generation-from-nuclear.csv` with a newer export that 
 - Grey countries have no row for that year. Ukraine, for example, has no data after 2022; many small countries only appear from 1985.
 - Slovenia starts in 1990 and Armenia in 2000, although both operated reactors earlier (under Yugoslavia and the USSR). The map shows the file as it is.
 - 1965–1984: the Soviet Union is reported as one total, so all 15 successor states are drawn at that value and hover as "USSR". From 1985 they split into their own values.
+- The slider starts in 1965, the first year in which at least 10 countries report. The UK alone reports in 1955–64 and those years are not shown.
 - The final year is incomplete (fewer countries have reported); the slider marks it "partial data".
-- Country outlines are Natural Earth 110m (public domain). France is drawn without its overseas territories, which would otherwise rise with the mainland.
+- Country outlines are Natural Earth 110m (public domain). France is drawn without its overseas territories, which would otherwise rise with the mainland, and Crimea is drawn as part of Ukraine because the data counts it there.
 
 ## Tests
 

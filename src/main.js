@@ -8,7 +8,7 @@ import {
 } from './scale.js';
 
 const BASE = 0.6; // thin slab so land reads as raised above the ocean
-const MAX_HEIGHT = 40; // map units (degrees) for the tallest possible country
+const MAX_HEIGHT = 24; // map units (degrees) for the tallest possible country
 const SETTLE_MS = 100; // exponential time constant: ~98% settled in 400 ms
 const INITIAL_YEAR = 2024;
 
@@ -87,6 +87,7 @@ async function main() {
     onYear: (y) => applyYear(y),
     getHover,
     resetView: view.resetView,
+    topView: view.topView,
   });
   ui.setYear(INITIAL_YEAR);
   applyYear(INITIAL_YEAR, { animate: false });

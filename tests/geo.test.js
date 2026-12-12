@@ -41,6 +41,18 @@ test('France mesh excludes overseas territories (French Guiana) so it does not s
   assert.ok(geometry.boundingBox.min.x > -20, `min lon was ${geometry.boundingBox.min.x}`);
 });
 
+test('Crimea belongs to Ukraine, not Russia (data attributes it to UKR)', () => {
+  const meshes = buildCountryMeshes(geojson);
+  const ukr = meshes.get('UKR').geometry;
+  ukr.computeBoundingBox();
+  assert.ok(ukr.boundingBox.min.y < 44.5, `UKR min lat was ${ukr.boundingBox.min.y}`);
+  const rus = meshes.get('RUS').geometry.attributes.position;
+  for (let i = 0; i < rus.count; i++) {
+    const inCrimea = rus.getX(i) > 32.4 && rus.getX(i) < 36.6 && rus.getY(i) > 44.3 && rus.getY(i) < 46.3;
+    assert.ok(!inCrimea, `RUS still has a vertex in Crimea at ${rus.getX(i)},${rus.getY(i)}`);
+  }
+});
+
 test('buildCountryMeshes on the real file has key countries with non-empty geometry', () => {
   const meshes = buildCountryMeshes(geojson);
   for (const code of ['USA', 'FRA', 'OWID_KOS', 'SVN', 'BEL']) assert.ok(meshes.has(code), code);

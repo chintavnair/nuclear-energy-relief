@@ -37,10 +37,23 @@ function splitRecords(text) {
 }
 
 export function parseCsv(text) {
-  const [, ...body] = splitRecords(text);
-  return body.map(([entity, code, year, twh]) => ({
-    entity, code, year: Number(year), twh: Number(twh),
-  }));
+  const [header, ...body] = splitRecords(text);
+  const col = Object.fromEntries(['Entity', 'Code', 'Year', 'Nuclear'].map((name) => [name, header.indexOf(name)]));
+  for (const [name, i] of Object.entries(col)) {
+    if (i < 0) throw new Error(`CSV is missing the "${name}" column`);
+  }
+  const rows = [];
+  for (const rec of body) {
+    // A blank value means "not reported": skip it so it shows as No data, never as 0.
+    if (rec[col.Nuclear] === undefined || rec[col.Nuclear].trim() === '') continue;
+    rows.push({
+      entity: rec[col.Entity],
+      code: rec[col.Code],
+      year: Number(rec[col.Year]),
+      twh: Number(rec[col.Nuclear]),
+    });
+  }
+  return rows;
 }
 
 export function isMapCode(code) {
@@ -55,22 +68,32 @@ function seriesFor(map, code) {
   return s;
 }
 
+// The slider starts at the first year in which enough countries report, so a lone early
+// reporter (the UK from 1955) does not open the timeline on an almost empty world.
+const MIN_REPORTING_COUNTRIES = 10;
+
+function firstReportingYear(byCode) {
+  const counts = new Map();
+  for (const series of byCode.values()) {
+    for (const year of series.keys()) counts.set(year, (counts.get(year) ?? 0) + 1);
+  }
+  const years = [...counts].filter(([, n]) => n >= MIN_REPORTING_COUNTRIES).map(([y]) => y);
+  return Math.min(...years);
+}
+
 export function buildDataset(rows) {
   const byCode = new Map();
   const names = new Map();
   const ussr = new Map();
   const world = new Map();
-  let firstYear = Infinity;
   let lastYear = -Infinity;
   let maxTwh = 0;
 
   for (const { entity, code, year, twh } of rows) {
     if (Number.isNaN(year) || Number.isNaN(twh)) continue;
-    if (twh > 0 && year < firstYear) firstYear = year;
     if (year > lastYear) lastYear = year;
     if (code === USSR_CODE) {
       ussr.set(year, twh);
-      names.set('USSR', 'USSR');
       if (twh > maxTwh) maxTwh = twh;
     } else if (code === WORLD_CODE) {
       world.set(year, twh);
@@ -80,7 +103,7 @@ export function buildDataset(rows) {
       if (twh > maxTwh) maxTwh = twh;
     }
   }
-  return { byCode, names, ussr, world, firstYear, lastYear, maxTwh };
+  return { byCode, names, ussr, world, firstYear: firstReportingYear(byCode), lastYear, maxTwh };
 }
 
 export function valueAt(ds, code, year) {

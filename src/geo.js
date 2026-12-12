@@ -32,10 +32,37 @@ function withoutExclaves(code, feature) {
   return { ...feature, geometry: { type: 'MultiPolygon', coordinates } };
 }
 
+// Natural Earth draws Crimea inside Russia; the data (OWID) counts it with Ukraine.
+const TERRITORY_TRANSFERS = [
+  { from: 'RUS', to: 'UKR', box: { minX: 32, maxX: 37, minY: 44, maxY: 47 } },
+];
+
+function inBox(polygon, { minX, maxX, minY, maxY }) {
+  return polygon[0].every(([x, y]) => x > minX && x < maxX && y > minY && y < maxY);
+}
+
+/** Returns the features with the polygons listed in TERRITORY_TRANSFERS moved to their data owner. */
+function reassignTerritories(features) {
+  const byCode = new Map(features.map((f) => [featureCode(f), f]));
+  const out = new Map(byCode);
+  for (const { from, to, box } of TERRITORY_TRANSFERS) {
+    const src = out.get(from);
+    const dst = out.get(to);
+    if (!src || !dst || src.geometry.type !== 'MultiPolygon') continue;
+    const moved = src.geometry.coordinates.filter((p) => inBox(p, box));
+    if (!moved.length) continue;
+    const kept = src.geometry.coordinates.filter((p) => !inBox(p, box));
+    const dstPolys = dst.geometry.type === 'Polygon' ? [dst.geometry.coordinates] : dst.geometry.coordinates;
+    out.set(from, { ...src, geometry: { type: 'MultiPolygon', coordinates: kept } });
+    out.set(to, { ...dst, geometry: { type: 'MultiPolygon', coordinates: [...dstPolys, ...moved] } });
+  }
+  return [...out.values()];
+}
+
 /** One unit-depth extruded mesh per country, keyed by CSV code. Height is set later via scale.z. */
 export function buildCountryMeshes(geojson) {
   const meshes = new Map();
-  for (const feature of geojson.features) {
+  for (const feature of reassignTerritories(geojson.features)) {
     const code = featureCode(feature);
     const geometry = new THREE.ExtrudeGeometry(featureToShapes(withoutExclaves(code, feature)), {
       depth: 1, bevelEnabled: false,

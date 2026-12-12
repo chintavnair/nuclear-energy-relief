@@ -19,8 +19,18 @@ test('isMapCode rejects aggregates, keeps Kosovo', () => {
   for (const c of ['USA', 'OWID_KOS']) assert.equal(isMapCode(c), true, c);
 });
 
-test('years span 1955..2025 (UK reports nuclear output from 1955)', () => {
-  assert.equal(ds.firstYear, 1955);
+test('parseCsv skips rows with a blank value instead of reading them as 0', () => {
+  const rows = parseCsv('Entity,Code,Year,Nuclear\nA,AAA,2000,\nB,BBB,2000, \nC,CCC,2000,0\n');
+  assert.deepEqual(rows.map((r) => r.code), ['CCC']);
+});
+
+test('parseCsv finds columns by header name, not position', () => {
+  const rows = parseCsv('Year,Nuclear,Code,Entity\n2001,3.5,XYZ,Xland\n');
+  assert.deepEqual(rows[0], { entity: 'Xland', code: 'XYZ', year: 2001, twh: 3.5 });
+});
+
+test('years span 1965..2025 (a lone early reporter such as the UK in 1955-64 does not start the slider)', () => {
+  assert.equal(ds.firstYear, 1965);
   assert.equal(ds.lastYear, 2025);
 });
 

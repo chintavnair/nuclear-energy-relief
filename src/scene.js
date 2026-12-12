@@ -3,7 +3,12 @@ import * as THREE from '../vendor/three.module.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { OCEAN_COLOR } from './scale.js';
 
-const HOME_POSITION = new THREE.Vector3(0, -170, 260);
+const HOME_POSITION = new THREE.Vector3(0, -60, 300);
+const HOME_FOV = 40;
+// Top view: a narrow lens far above the map is almost orthographic, so a tall country
+// hardly shifts on screen and cannot hide a small neighbour (Belgium behind France).
+const TOP_FOV = 12;
+const TOP_MIN_DISTANCE = 950;
 
 export function createScene(container) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -15,7 +20,7 @@ export function createScene(container) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x3f5a72);
 
-  const camera = new THREE.PerspectiveCamera(40, 1, 1, 2000);
+  const camera = new THREE.PerspectiveCamera(HOME_FOV, 1, 1, 6000);
   camera.up.set(0, 0, 1);
 
   const ocean = new THREE.Mesh(
@@ -38,9 +43,20 @@ export function createScene(container) {
   controls.enableDamping = true;
   controls.maxPolarAngle = Math.PI * 0.42;
   controls.minDistance = 40;
-  controls.maxDistance = 420;
+  controls.maxDistance = 2500;
+
+  function topView() {
+    camera.fov = TOP_FOV;
+    camera.updateProjectionMatrix();
+    const fit = 380 / (2 * Math.tan((TOP_FOV / 2) * (Math.PI / 180)) * camera.aspect);
+    camera.position.set(0, -1, Math.max(TOP_MIN_DISTANCE, fit));
+    controls.target.set(0, 0, 0);
+    controls.update();
+  }
 
   function resetView() {
+    camera.fov = HOME_FOV;
+    camera.updateProjectionMatrix();
     // Back off on narrow windows so the whole 360-unit-wide map stays in frame.
     camera.position.copy(HOME_POSITION).multiplyScalar(Math.max(1, 1.8 / camera.aspect));
     controls.target.set(0, 0, 0);
@@ -67,5 +83,5 @@ export function createScene(container) {
     renderer.render(scene, camera);
   });
 
-  return { scene, camera, renderer, controls, resetView, onFrame: (cb) => callbacks.push(cb) };
+  return { scene, camera, renderer, controls, resetView, topView, onFrame: (cb) => callbacks.push(cb) };
 }
