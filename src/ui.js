@@ -3,7 +3,7 @@ import { valueAt, topProducers, USSR_SUCCESSORS } from './data.js';
 import { colorForFraction, legendTicks, NO_DATA_COLOR } from './scale.js';
 import { nextYear, playStart } from './timeline.js';
 
-const STEP_MS = 500;
+const STEP_MS = 330; // Play: time per year
 const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
 const fmt = (n) => n.toLocaleString('en-US', { maximumFractionDigits: 1 });
 
@@ -20,10 +20,9 @@ export function initUi({ dataset: ds, onYear, getHover, resetView, topView }) {
 
   // ---- year bar ----
   const readout = el('span', { className: 'year' });
-  const badge = el('span', { className: 'badge', textContent: 'partial data' });
   const slider = el('input', { type: 'range', min: ds.firstYear, max: ds.lastYear, step: 1 });
   const play = el('button', { className: 'play', textContent: '▶ Play', type: 'button' });
-  root.append(el('div', { className: 'panel yearbar' }, play, slider, readout, badge));
+  root.append(el('div', { className: 'panel yearbar' }, play, slider, readout));
 
   // ---- top producers ----
   const topList = el('ol', { className: 'top' });
@@ -74,11 +73,6 @@ export function initUi({ dataset: ds, onYear, getHover, resetView, topView }) {
   const tip = el('div', { className: 'tooltip hidden' });
   root.append(tip);
 
-  function isPartial(y) {
-    const count = (yr) => [...ds.byCode.values()].filter((s) => s.has(yr)).length;
-    return y === ds.lastYear && count(y) < 0.8 * count(y - 1);
-  }
-
   function tooltipText(hit) {
     const ussr = ds.ussr.has(year) && USSR_SUCCESSORS.includes(hit.code);
     const code = ussr ? 'USSR' : hit.code;
@@ -108,7 +102,6 @@ export function initUi({ dataset: ds, onYear, getHover, resetView, topView }) {
     tip.classList.add('hidden'); // the old tooltip text is stale once the year changes
     slider.value = y;
     readout.textContent = String(y);
-    badge.classList.toggle('hidden', !isPartial(y));
     topList.replaceChildren(...topProducers(ds, y, 5).map((p) => el('li', {},
       el('span', { textContent: p.name }), el('span', { className: 'val', textContent: fmt(p.twh) }))));
     const w = ds.world.get(y);

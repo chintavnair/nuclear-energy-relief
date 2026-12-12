@@ -2,9 +2,9 @@
 
 An interactive 3D relief map of the world. Each country rises according to how much electricity it generates from nuclear power; a slider moves through the years.
 
-- **Height** = √(TWh), scaled against the largest value in any year, so heights are comparable across the whole timeline.
+- **Height** = √(TWh), scaled against the largest value in any year, so heights are comparable across the whole timeline. The world is one sculpted surface: each country slopes down into its neighbours and the sea, with rugged detail that grows with height and soft shadows from a low north-west sun.
 - **Colour** runs green → tan → brown → pale with height. **Grey** means no data for that year (not zero).
-- Hover a country for its output and world rank. Drag to rotate, scroll to zoom. "Top view" looks straight down so small countries (Belgium, the Netherlands) are not hidden behind tall neighbours; "Reset view" goes back to the tilted view.
+- Hover a country for its output and world rank. Drag to rotate and scroll to zoom (the camera turns in place; it does not pan across the world). "Top view" looks straight down so small countries (Belgium, the Netherlands) are not hidden behind tall neighbours; "Reset view" goes back to the tilted view.
 
 No build step, no npm at runtime, no CDN: it is a folder of static files.
 
@@ -36,7 +36,7 @@ Replace `data/electricity-generation-from-nuclear.csv` with a newer export that 
 - Slovenia starts in 1990 and Armenia in 2000, although both operated reactors earlier (under Yugoslavia and the USSR). The map shows the file as it is.
 - 1965–1984: the Soviet Union is reported as one total, so all 15 successor states are drawn at that value and hover as "USSR". From 1985 they split into their own values.
 - The slider starts in 1965, the first year in which at least 10 countries report. The UK alone reports in 1955–64 and those years are not shown.
-- The final year is incomplete (fewer countries have reported); the slider marks it "partial data".
+- The final year is incomplete (fewer countries have reported), so more of the map is grey in 2025.
 - Country outlines are Natural Earth 110m (public domain). France is drawn without its overseas territories, which would otherwise rise with the mainland, and Crimea is drawn as part of Ukraine because the data counts it there.
 
 ## Tests
@@ -45,14 +45,16 @@ Replace `data/electricity-generation-from-nuclear.csv` with a newer export that 
 node --test tests/
 ```
 
-Covers CSV parsing, dataset queries (including missing-data and USSR years), the scale helpers, Play-button year stepping and GeoJSON geometry. The rendering itself is checked by eye in a browser.
+Covers CSV parsing, dataset queries (including missing-data and USSR years), the scale helpers, Play-button year stepping, country polygons, rasterisation, the terrain surface and hover picking. The final rendering is checked by eye in a browser.
 
 ## Layout
 
 ```
 index.html, style.css
 src/   data.js (CSV + queries) · scale.js (height/colour/legend) · timeline.js (Play)
-       geo.js (GeoJSON → meshes) · scene.js (renderer, lights, camera) · ui.js (overlay) · main.js
+       geo.js (GeoJSON -> country polygons) · raster.js (polygons -> lon/lat grid)
+       terrain.js (blurred heights, colours, normals, noise) · pick.js (hover ray-march)
+       scene.js (renderer, lights, camera) · ui.js (overlay) · main.js (wiring)
 vendor/  three.js and OrbitControls (vendored)
 data/    the CSV and countries.geojson
 ```
