@@ -33,30 +33,41 @@ export function initUi({ dataset: ds, onYear, getHover, resetView, topView }) {
   let timer = null;
   const pct = (y) => `${(yearX(y, ds.firstYear, ds.lastYear, 100)).toFixed(3)}%`;
 
-  // ---- title + top producers ----
+  // ---- side column: title, top producers, legend, buttons ----
   const worldLine = el('p', { className: 'sub' });
   const topList = el('ol', { className: 'top' });
-  root.append(el('header', { className: 'hud' },
-    el('h1', { textContent: 'Nuclear electricity' }),
-    worldLine,
-    el('h2', { textContent: 'Largest producers, TWh' }),
-    topList));
 
-  // ---- legend ----
-  const stops = [0, 0.25, 0.5, 0.75, 1].map((t) => `${hex(colorForFraction(t))} ${t * 100}%`);
-  const ramp = el('div', { className: 'ramp' });
-  ramp.style.background = `linear-gradient(to top, ${stops.join(', ')})`;
-  const ticks = el('div', { className: 'ticks' });
-  for (const t of legendTicks(ds.maxTwh)) {
-    const tick = el('span', { textContent: String(t) });
-    tick.style.bottom = `${Math.sqrt(t / ds.maxTwh) * 100}%`;
-    ticks.append(tick);
+  // Flat swatches, each the exact map colour at that value (no gradient bar).
+  const keys = el('ul', { className: 'keys' });
+  for (const t of [...legendTicks(ds.maxTwh)].reverse()) {
+    const sw = el('span', { className: 'swatch' });
+    sw.style.background = hex(colorForFraction(Math.sqrt(t / ds.maxTwh)));
+    keys.append(el('li', {}, sw, el('span', { textContent: String(t) })));
   }
-  const swatch = el('span', { className: 'swatch' });
-  swatch.style.background = hex(NO_DATA_COLOR);
-  root.append(el('div', { className: 'legend', ariaLabel: 'Colour and height key, TWh per year' },
-    el('div', { className: 'scale' }, ramp, ticks),
-    el('div', { className: 'nodata' }, swatch, 'No data')));
+  const noDataSwatch = el('span', { className: 'swatch' });
+  noDataSwatch.style.background = hex(NO_DATA_COLOR);
+  keys.append(el('li', { className: 'nodata' }, noDataSwatch, el('span', { textContent: 'No data' })));
+
+  const aboutBtn = el('button', { type: 'button', textContent: 'About the data', ariaExpanded: 'false' });
+  aboutBtn.setAttribute('aria-controls', 'about');
+  const topBtn = el('button', {
+    type: 'button',
+    textContent: 'Top view',
+    title: 'Look straight down so small countries are not hidden behind tall neighbours',
+  });
+  topBtn.onclick = topView;
+  const resetBtn = el('button', { type: 'button', textContent: 'Reset view' });
+  resetBtn.onclick = resetView;
+
+  root.append(el('aside', { className: 'side' },
+    el('header', { className: 'hud' },
+      el('h1', { textContent: 'Nuclear electricity' }),
+      worldLine,
+      el('h2', { textContent: 'Largest producers, TWh' }),
+      topList),
+    el('div', { className: 'legend', ariaLabel: 'Colour and height key, TWh per year' },
+      el('h2', { textContent: 'Colour and height, TWh' }), keys),
+    el('nav', { className: 'buttons' }, aboutBtn, topBtn, resetBtn)));
 
   // ---- timeline ----
   const play = el('button', { className: 'play', type: 'button', ariaLabel: 'Play', innerHTML: PLAY_ICON });
@@ -67,11 +78,7 @@ export function initUi({ dataset: ds, onYear, getHover, resetView, topView }) {
   const cursor = el('div', { className: 'cursor' });
   const pts = seriesPoints(ds.world, ds.firstYear, ds.lastYear, CHART_W, CHART_H);
   const chart = svg('svg', { viewBox: `0 0 ${CHART_W} ${CHART_H}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
-  const grad = svg('linearGradient', { id: 'world-fill', x1: 0, y1: 0, x2: 0, y2: 1 });
-  grad.append(svg('stop', { offset: '0', 'stop-color': hex(colorForFraction(0.6)), 'stop-opacity': '0.9' }),
-    svg('stop', { offset: '1', 'stop-color': hex(colorForFraction(0.1)), 'stop-opacity': '0.15' }));
-  chart.append(svg('defs'), svg('path', { d: areaPath(pts, CHART_H), fill: 'url(#world-fill)' }));
-  chart.firstChild.append(grad);
+  chart.append(svg('path', { d: areaPath(pts, CHART_H), fill: hex(colorForFraction(0.2)) }));
   chart.append(svg('path', { d: linePath(pts.slice(0, -1)), class: 'edge', fill: 'none' }));
   // the final year is partial, so its approach is drawn dashed
   if (pts.length > 1) chart.append(svg('path', { d: linePath(pts.slice(-2)), class: 'edge partial', fill: 'none' }));
@@ -93,7 +100,7 @@ export function initUi({ dataset: ds, onYear, getHover, resetView, topView }) {
       el('div', { className: 'plot' }, chart, cursor, slider),
       marks)));
 
-  // ---- buttons + About ----
+  // ---- About ----
   const about = el('div', { className: 'about hidden', id: 'about' },
     el('h2', { textContent: 'About the data' }),
     el('p', { textContent: 'Source: the CSV in data/. Heights use a square-root scale against the largest value in any year, so they stay comparable as you move the slider.' }),
@@ -103,21 +110,11 @@ export function initUi({ dataset: ds, onYear, getHover, resetView, topView }) {
       '1965 to 1984: the Soviet Union reports one total, so its 15 successor states share that value and stand at the same height.',
       'The final year is incomplete: some countries have not reported yet.',
     ].map((t) => el('li', { textContent: t }))));
-  const aboutBtn = el('button', { type: 'button', textContent: 'About the data', ariaExpanded: 'false' });
-  aboutBtn.setAttribute('aria-controls', 'about');
   aboutBtn.onclick = () => {
     const open = about.classList.toggle('hidden') === false;
     aboutBtn.setAttribute('aria-expanded', String(open));
   };
-  const topBtn = el('button', {
-    type: 'button',
-    textContent: 'Top view',
-    title: 'Look straight down so small countries are not hidden behind tall neighbours',
-  });
-  topBtn.onclick = topView;
-  const resetBtn = el('button', { type: 'button', textContent: 'Reset view' });
-  resetBtn.onclick = resetView;
-  root.append(el('nav', { className: 'buttons' }, aboutBtn, topBtn, resetBtn), about);
+  root.append(about);
 
   // ---- tooltip ----
   const tip = el('div', { className: 'tooltip hidden', role: 'tooltip' });

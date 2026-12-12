@@ -3,7 +3,8 @@
 An interactive 3D relief map of the world. Each country rises according to how much electricity it generates from nuclear power; a slider moves through the years.
 
 - **Height** = √(TWh), scaled against the largest value in any year, so heights are comparable across the whole timeline. Each country is a raised block, lit from one side so it casts a shadow.
-- **Colour** runs green → tan → brown → pale with height. **Grey** means no data for that year (not zero).
+- **Colour** runs from deep pool blue to white-hot with height, so the biggest producers glow brightest. **Grey** means no data for that year (not zero). The legend shows the exact map colour at 0, 50, 100, 250, 500 and 750 TWh.
+- The timeline along the bottom is a chart of world nuclear output (Chernobyl and Fukushima are marked). Click or drag on it to change the year, or press Play.
 - Hover a country for its output and world rank. Drag to rotate and scroll to zoom (the camera turns in place; it does not pan across the world). "Top view" looks straight down so small countries (Belgium, the Netherlands) are not hidden behind tall neighbours; "Reset view" goes back to the tilted view.
 
 No build step, no npm at runtime, no CDN: it is a folder of static files.
@@ -45,15 +46,16 @@ Replace `data/electricity-generation-from-nuclear.csv` with a newer export that 
 node --test tests/
 ```
 
-Covers CSV parsing, dataset queries (including missing-data and USSR years), the scale helpers, Play-button year stepping, country geometry and Crimea/France fixes. The final rendering is checked by eye in a browser.
+Covers CSV parsing, dataset queries (including missing-data and USSR years), the scale helpers, the timeline chart helpers, Play-button year stepping, country geometry and Crimea/France fixes. The final rendering is checked by eye in a browser.
 
 ## Layout
 
 ```
 index.html, style.css
 src/   data.js (CSV + queries) · scale.js (height/colour/legend) · timeline.js (Play)
+       chart.js (world-output timeline path, ordinals)
        geo.js (GeoJSON -> extruded country meshes) · scene.js (renderer, lights, camera)
        ui.js (overlay) · main.js (wiring)
-vendor/  three.js and OrbitControls (vendored)
+vendor/  three.js and OrbitControls (vendored), fonts/ (Archivo, OFL)
 data/    the CSV and countries.geojson
 ```

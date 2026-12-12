@@ -58,9 +58,9 @@ export function createScene(container) {
   function resetView() {
     camera.fov = HOME_FOV;
     camera.updateProjectionMatrix();
-    // Fit the 360 x 180 map to the window: as close as the width (72%) or height (62%) allows.
+    // Fit the 360 x 180 map to the window: as close as the width (92%) or height (80%) allows.
     const k = 2 * Math.tan((HOME_FOV / 2) * (Math.PI / 180));
-    const distance = Math.max(360 / (0.72 * k * camera.aspect), 180 / (0.62 * k));
+    const distance = Math.max(360 / (0.92 * k * camera.aspect), 180 / (0.8 * k));
     camera.position.copy(HOME_POSITION).setLength(distance);
     controls.target.set(0, 0, 0);
     controls.update();
@@ -70,9 +70,6 @@ export function createScene(container) {
     const { clientWidth: w, clientHeight: h } = container;
     renderer.setSize(w, h);
     camera.aspect = w / h;
-    // Nudge the map right so the top-5 list does not sit on North America.
-    if (w > 900) camera.setViewOffset(w, h, -Math.round(w * 0.03), 0, w, h);
-    else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   }
   window.addEventListener('resize', resize);
