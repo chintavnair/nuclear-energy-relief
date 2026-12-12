@@ -1,6 +1,7 @@
 // Renderer, camera, lights, ocean and orbit controls. Z is "up"; the map lies in the XY plane.
 import * as THREE from '../vendor/three.module.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
+import { OCEAN_COLOR } from './scale.js';
 
 const HOME_POSITION = new THREE.Vector3(0, -60, 300);
 const HOME_FOV = 40;
@@ -14,32 +15,28 @@ export function createScene(container) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.toneMapping = THREE.NeutralToneMapping;
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x4a7090);
+  scene.background = new THREE.Color(0x3f5a72);
 
   const camera = new THREE.PerspectiveCamera(HOME_FOV, 1, 1, 6000);
   camera.up.set(0, 0, 1);
 
   const ocean = new THREE.Mesh(
-    new THREE.PlaneGeometry(1600, 900),
-    new THREE.MeshStandardMaterial({ color: 0x4a7090, roughness: 1 }),
+    new THREE.PlaneGeometry(380, 200),
+    new THREE.MeshStandardMaterial({ color: OCEAN_COLOR, roughness: 1 }),
   );
-  ocean.position.z = -0.3;
   ocean.receiveShadow = true;
   scene.add(ocean);
 
-  scene.add(new THREE.HemisphereLight(0xdbe8f2, 0x6a6a55, 1.7));
-  const sun = new THREE.DirectionalLight(0xfff0d8, 3.2);
-  sun.position.set(-130, 90, 125); // north-west, ~40 degrees up: shadows fall south-east
+  scene.add(new THREE.HemisphereLight(0xdfe9f2, 0x4a5a4a, 0.85));
+  const sun = new THREE.DirectionalLight(0xfff1dc, 2.2);
+  sun.position.set(-90, -70, 130);
   sun.castShadow = true;
   sun.shadow.mapSize.set(4096, 4096);
-  Object.assign(sun.shadow.camera, { left: -230, right: 230, top: 150, bottom: -150, near: 10, far: 700 });
-  sun.shadow.radius = 1.5;
-  sun.shadow.bias = -0.0006;
-  sun.shadow.normalBias = 0.4;
+  Object.assign(sun.shadow.camera, { left: -200, right: 200, top: 120, bottom: -120, near: 10, far: 500 });
+  sun.shadow.radius = 4;
   scene.add(sun);
 
   const controls = new OrbitControls(camera, renderer.domElement);
