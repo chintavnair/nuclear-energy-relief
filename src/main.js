@@ -2,6 +2,7 @@ import * as THREE from '../vendor/three.module.js';
 import { parseCsv, buildDataset, valueAt } from './data.js';
 import { buildCountryMeshes } from './geo.js';
 import { createScene } from './scene.js';
+import { initUi } from './ui.js';
 import {
   heightFor, colorForFraction, NO_DATA_COLOR, ANTARCTICA_COLOR,
 } from './scale.js';
@@ -67,6 +68,27 @@ async function main() {
     }
   });
 
+  // Hover: raycast against the country meshes on pointer move.
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const canvas = view.renderer.domElement;
+  const pickable = [...meshes.values()];
+  function getHover(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    pointer.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    raycaster.setFromCamera(pointer, view.camera);
+    const [hit] = raycaster.intersectObjects(pickable, false);
+    if (!hit || hit.object.userData.code === 'ATA') return null;
+    return hit.object.userData;
+  }
+
+  const ui = initUi({
+    dataset,
+    onYear: (y) => applyYear(y),
+    getHover,
+    resetView: view.resetView,
+  });
+  ui.setYear(INITIAL_YEAR);
   applyYear(INITIAL_YEAR, { animate: false });
   status.classList.add('hidden');
   return { dataset, meshes, view, applyYear };

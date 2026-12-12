@@ -41,7 +41,8 @@ export function createScene(container) {
   controls.maxDistance = 420;
 
   function resetView() {
-    camera.position.copy(HOME_POSITION);
+    // Back off on narrow windows so the whole 360-unit-wide map stays in frame.
+    camera.position.copy(HOME_POSITION).multiplyScalar(Math.max(1, 1.8 / camera.aspect));
     controls.target.set(0, 0, 0);
     controls.update();
   }

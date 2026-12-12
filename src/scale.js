@@ -34,7 +34,7 @@ export function colorForFraction(t) {
   return (r << 16) | (g << 8) | b;
 }
 
-const TICK_CANDIDATES = [0, 10, 50, 100, 250, 500, 750, 1000, 1500, 2000];
+const TICK_CANDIDATES = [0, 50, 100, 250, 500, 750, 1000, 1500, 2000];
 
 export function legendTicks(maxTwh) {
   return TICK_CANDIDATES.filter((t) => t <= maxTwh);
