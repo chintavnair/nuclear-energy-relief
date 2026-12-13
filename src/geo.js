@@ -1,5 +1,6 @@
 // GeoJSON -> three.js country meshes. The map is 360 x 180 units: x = longitude, y = latitude.
 import * as THREE from '../vendor/three.module.js';
+import { OUTLINE_COLOR } from './scale.js';
 
 export function featureCode(feature) {
   const { ISO_A3, ADM0_A3 } = feature.properties;
@@ -67,11 +68,19 @@ export function buildCountryMeshes(geojson) {
     const geometry = new THREE.ExtrudeGeometry(featureToShapes(withoutExclaves(code, feature)), {
       depth: 1, bevelEnabled: false,
     });
-    const material = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0 });
-    const mesh = new THREE.Mesh(geometry, material);
+    // ExtrudeGeometry has two groups: 0 = top and bottom caps, 1 = side walls. Separate materials let
+    // main.js keep the walls a darker shade of the top colour.
+    const materials = [0, 1].map(() => new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0 }));
+    const mesh = new THREE.Mesh(geometry, materials);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    mesh.userData = { code, name: feature.properties.NAME };
+    const outline = new THREE.LineBasicMaterial({ color: OUTLINE_COLOR });
+    for (const shape of featureToShapes(withoutExclaves(code, feature))) {
+      const ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(shape.getPoints()), outline);
+      ring.position.z = 1.003; // local top of the unit-depth extrusion; scales with the mesh
+      mesh.add(ring);
+    }
+    mesh.userData = { code, name: feature.properties.NAME, outline };
     meshes.set(code, mesh);
   }
   return meshes;

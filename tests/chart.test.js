@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { yearX, seriesPoints, linePath, areaPath, ordinal } from '../src/chart.js';
+import { yearX, seriesPoints, linePath, areaPath, ordinal, pointAt } from '../src/chart.js';
 
 const world = new Map([[1965, 10], [1966, 20], [1968, 40], [1970, 30], [1960, 999]]);
 
@@ -34,4 +34,10 @@ test('areaPath closes along the baseline', () => {
 test('ordinal suffixes', () => {
   assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111].map(ordinal),
     ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '101st', '111th']);
+});
+
+test('pointAt finds the point of a year, or null', () => {
+  const pts = seriesPoints(world, 1965, 1970, 500, 100);
+  assert.equal(pointAt(pts, 1966).x, 100);
+  assert.equal(pointAt(pts, 1967), null);
 });

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  parseCsv, isMapCode, buildDataset, valueAt, topProducers,
+  parseCsv, isMapCode, buildDataset, valueAt, topProducers, displaySeries, shareOf,
 } from '../src/data.js';
 
 const csv = fs.readFileSync(new URL('../data/electricity-generation-from-nuclear.csv', import.meta.url), 'utf8');
@@ -66,4 +66,21 @@ test('topProducers 2024 starts USA, CHN, FRA', () => {
 
 test('maxTwh covers the 2025 US value', () => {
   assert.ok(ds.maxTwh >= 784);
+});
+
+test('shareOf is a percentage, and null when either number is missing', () => {
+  assert.equal(shareOf(25, 100), 25);
+  assert.equal(shareOf(0, 100), 0);
+  assert.equal(shareOf(null, 100), null);
+  assert.equal(shareOf(5, undefined), null);
+  assert.equal(shareOf(5, 0), null);
+});
+
+test('displaySeries maps USSR successors to the USSR only while it reports', () => {
+  assert.equal(displaySeries(ds, 'UKR', 1975).code, 'USSR');
+  assert.equal(displaySeries(ds, 'UKR', 1975).series, ds.ussr);
+  assert.equal(displaySeries(ds, 'UKR', 2000).code, 'UKR');
+  assert.equal(displaySeries(ds, 'USA', 1975).code, 'USA');
+  assert.equal(displaySeries(ds, 'WORLD', 2000).series, ds.world);
+  assert.equal(displaySeries(ds, 'ZZZ', 2000).series, null);
 });

@@ -1,10 +1,11 @@
 import * as THREE from '../vendor/three.module.js';
-import { parseCsv, buildDataset, valueAt } from './data.js';
+import { parseCsv, buildDataset, valueAt, USSR_SUCCESSORS } from './data.js';
 import { buildCountryMeshes } from './geo.js';
 import { createScene } from './scene.js';
 import { initUi } from './ui.js';
 import {
-  heightFor, colorForFraction, NO_DATA_COLOR, ANTARCTICA_COLOR,
+  heightFor, colorForFraction, NO_DATA_COLOR, ANTARCTICA_COLOR, LAND_COLOR, WALL_SHADE,
+  OUTLINE_COLOR, HIGHLIGHT_COLOR,
 } from './scale.js';
 
 const BASE = 0.6; // thin slab so land reads as raised above the ocean
@@ -34,8 +35,10 @@ async function main() {
     mesh.scale.z = BASE;
     view.scene.add(mesh);
     targets.set(code, { height: BASE, color: new THREE.Color(NO_DATA_COLOR) });
-    mesh.material.color.setHex(NO_DATA_COLOR);
+    mesh.material[0].color.setHex(NO_DATA_COLOR);
+    mesh.material[1].color.setHex(NO_DATA_COLOR).multiplyScalar(WALL_SHADE);
   }
+  let currentYear = INITIAL_YEAR;
 
   /** Set the target height and colour of every country for `year`. */
   function applyYear(year, { animate = true } = {}) {
@@ -45,6 +48,9 @@ async function main() {
       if (code === 'ATA') {
         t.height = BASE;
         t.color.setHex(ANTARCTICA_COLOR);
+      } else if (twh === 0) { // a real zero is flat land, not "no data"
+        t.height = BASE;
+        t.color.setHex(LAND_COLOR);
       } else if (twh === null) {
         t.height = BASE;
         t.color.setHex(NO_DATA_COLOR);
@@ -54,9 +60,40 @@ async function main() {
       }
       if (!animate) {
         mesh.scale.z = t.height;
-        mesh.material.color.copy(t.color);
+        mesh.material[0].color.copy(t.color);
       }
     }
+    currentYear = year;
+    paintHighlight(); // the set of meshes a code stands for depends on the year (USSR)
+  }
+
+  // Highlight changes only emissive and outline colour: nothing is rebuilt, nothing moves.
+  const HOVER_GLOW = 0x2b2924;
+  const SELECT_GLOW = 0x4a463d;
+  let hoverCode = null;
+  let selectedCode = null;
+
+  /** Map codes a highlighted code covers: the whole USSR in its years. */
+  function codesFor(code) {
+    if (!code) return [];
+    const ussr = dataset.ussr.has(currentYear) && USSR_SUCCESSORS.includes(code);
+    return ussr ? USSR_SUCCESSORS : [code];
+  }
+
+  function paintHighlight() {
+    const hover = new Set(codesFor(hoverCode));
+    const selected = new Set(codesFor(selectedCode));
+    for (const [code, mesh] of meshes) {
+      const glow = selected.has(code) ? SELECT_GLOW : hover.has(code) ? HOVER_GLOW : 0x000000;
+      for (const m of mesh.material) m.emissive.setHex(glow);
+      mesh.userData.outline.color.setHex(selected.has(code) || hover.has(code) ? HIGHLIGHT_COLOR : OUTLINE_COLOR);
+    }
+  }
+  function highlight(hover, selected) {
+    if (hover === hoverCode && selected === selectedCode) return;
+    hoverCode = hover;
+    selectedCode = selected;
+    paintHighlight();
   }
 
   view.onFrame((dt) => {
@@ -64,7 +101,8 @@ async function main() {
     for (const [code, mesh] of meshes) {
       const t = targets.get(code);
       mesh.scale.z += (t.height - mesh.scale.z) * k;
-      mesh.material.color.lerp(t.color, k);
+      mesh.material[0].color.lerp(t.color, k);
+      mesh.material[1].color.copy(mesh.material[0].color).multiplyScalar(WALL_SHADE);
     }
   });
 
@@ -86,6 +124,7 @@ async function main() {
     dataset,
     onYear: (y) => applyYear(y),
     getHover,
+    highlight,
     resetView: view.resetView,
     topView: view.topView,
   });

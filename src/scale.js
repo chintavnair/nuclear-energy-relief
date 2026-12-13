@@ -1,8 +1,15 @@
 // Pure helpers for height, colour and legend ticks. No DOM, no three.js.
 
-export const NO_DATA_COLOR = 0x56616b;
-export const OCEAN_COLOR = 0x0d2e45;
-export const ANTARCTICA_COLOR = 0x1a3a52;
+export const BG_COLOR = 0x111215;
+export const OCEAN_COLOR = 0x1b2128; // cooler and lighter than the page, so water reads as water
+export const GRATICULE_COLOR = 0xb8c4cf;
+export const LAND_COLOR = 0x333a43; // a real 0 TWh: flat land, lighter than the ocean
+export const ANTARCTICA_COLOR = 0x262c33;
+export const NO_DATA_COLOR = 0x5a554c; // warm grey: clearly not zero, clearly not on the ramp
+export const OUTLINE_COLOR = 0x0b0c0e; // hairline border drawn on every country's top edge
+export const HIGHLIGHT_COLOR = 0xf4f1ea;
+/** Side walls are the top colour times this, so a lit top and a shaded wall read as depth. */
+export const WALL_SHADE = 0.6;
 
 /** Square-root scale so small producers stay visible next to the US and China. */
 export function heightFor(twh, maxTwh, maxHeight) {
@@ -10,13 +17,13 @@ export function heightFor(twh, maxTwh, maxHeight) {
   return Math.sqrt(twh / maxTwh) * maxHeight;
 }
 
-// Pool-glow ramp: deep water blue up to white-hot at the biggest producer.
+// Editorial ramp: steel blue up to warm off-white (never pure white); lightness rises at every stop.
 const STOPS = [
-  [0.0, [0x12, 0x3f, 0x63]],
-  [0.25, [0x1e, 0x6f, 0xa8]],
-  [0.5, [0x2f, 0xa4, 0xe8]],
-  [0.75, [0x86, 0xd8, 0xff]],
-  [1.0, [0xf2, 0xfd, 0xff]],
+  [0.0, [0x24, 0x39, 0x4a]],
+  [0.25, [0x2f, 0x5c, 0x78]],
+  [0.5, [0x4f, 0x8d, 0xae]],
+  [0.75, [0xa6, 0xc8, 0xd6]],
+  [1.0, [0xf4, 0xf1, 0xea]],
 ];
 
 export function colorForFraction(t) {

@@ -123,3 +123,21 @@ export function topProducers(ds, year, n) {
   }
   return list.sort((a, b) => b.twh - a.twh).slice(0, n);
 }
+
+/**
+ * The entity a map code stands for in `year`, with its full history: in a USSR year every
+ * successor state is "USSR"; 'WORLD' is the world total. series is null when there is no data at all.
+ */
+export function displaySeries(ds, code, year) {
+  if (code === 'WORLD') return { code, name: 'World', series: ds.world };
+  if (ds.ussr.has(year) && (code === 'USSR' || USSR_SUCCESSORS.includes(code))) {
+    return { code: 'USSR', name: 'USSR', series: ds.ussr };
+  }
+  return { code, name: ds.names.get(code) ?? code, series: ds.byCode.get(code) ?? null };
+}
+
+/** Share of the world total as a percentage, or null when either number is missing. */
+export function shareOf(twh, worldTwh) {
+  if (twh === null || twh === undefined || !(worldTwh > 0)) return null;
+  return (twh / worldTwh) * 100;
+}

@@ -43,3 +43,8 @@ export function ordinal(n) {
   const suffix = teen ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th');
   return `${n}${suffix}`;
 }
+
+/** The {x, y} point of `year` in a series from seriesPoints, or null when that year is missing. */
+export function pointAt(points, year) {
+  return points.find((p) => p.year === year) ?? null;
+}
