@@ -164,7 +164,13 @@ export function initUi({
   // ---- About ----
   const about = el('div', { className: 'about hidden', id: 'about' },
     el('h2', { textContent: 'About the data' }),
-    el('p', { textContent: 'Source: the CSV in data/. Heights use a square-root scale against the largest value in any year, so they stay comparable as you move the slider.' }),
+    el('p', {},
+      'Source: ',
+      el('a', {
+        href: 'https://ourworldindata.org/', target: '_blank', rel: 'noopener noreferrer',
+        textContent: 'Our World in Data',
+      }),
+      ' (nuclear electricity generation, in TWh). Heights use a square-root scale against the largest value in any year, so they stay comparable as you move the slider.'),
     el('ul', {}, ...[
       'Grey means there is no data for that year (for example Ukraine after 2022). It does not mean zero.',
       'Slovenia starts in 1990 and Armenia in 2000, although both operated reactors earlier.',

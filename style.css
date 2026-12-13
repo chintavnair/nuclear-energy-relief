@@ -193,6 +193,8 @@ button {
 }
 .about h2 { margin-top: 0; }
 .about p { margin: 0 0 8px; }
+.about a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.about a:hover { color: var(--ink-dim); }
 .about ul { margin: 0; padding-left: 18px; }
 .about li { margin: 4px 0; color: var(--ink-dim); }
 
